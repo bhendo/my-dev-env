@@ -1,0 +1,50 @@
+db:
+  mysql:
+    enabled: true
+    image: mysql:8.0
+    imagePullPolicy: Always
+    listenPort: 3306
+    volumeSize: 5Gi
+    storage_class: ""
+    ephemeral_medium: Memory
+    environment:
+      # MYSQL_ALLOW_EMPTY_PASSWORD: yes
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: app
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+
+  redis:
+    enabled: true
+    image: redis:latest
+    imagePullPolicy: Always
+    listenPort: 6379
+    volumeSize: 2Gi
+    storage_class: ""
+    ephemeral_medium: Memory
+
+  postgresql:
+    enabled: false
+    image: postgres:15
+    imagePullPolicy: Always
+    listenPort: 5432
+    volumeSize: 5Gi
+    storage_class: ""
+    ephemeral_medium: Memory
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      PGDATA: /var/lib/postgresql/data/pgdata
+
+  neo4j:
+    enabled: true
+    image: neo4j:5
+    imagePullPolicy: Always
+    listenPort: 7687 # Bolt protocol (main client port)
+    httpPort: 7474 # Browser UI
+    volumeSize: 5Gi
+    storage_class: ""
+    ephemeral_medium: Memory
+    environment:
+      NEO4J_AUTH: neo4j/password

@@ -1,0 +1,15 @@
+{{- if .Values.db.postgresql.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-postgresql-db-service
+spec:
+  selector:
+    app: {{ .Release.Name }}-postgresql-db
+  ports:
+    - name: postgresql
+      port: {{ .Values.db.postgresql.listenPort }}
+      targetPort: {{ .Values.db.postgresql.listenPort }}
+  externalTrafficPolicy: Local
+  type: LoadBalancer
+{{- end }}

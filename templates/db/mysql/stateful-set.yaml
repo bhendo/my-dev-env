@@ -1,0 +1,61 @@
+{{- if .Values.db.mysql.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-mysql-stateful-set
+{{- $storageClass := default "" .Values.db.mysql.storage_class }}
+{{- $ephemeralMedium := default "Memory" .Values.db.mysql.ephemeral_medium }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-mysql-db
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-mysql-db
+    spec:
+      containers:
+        - name: mysql
+          image: {{ .Values.db.mysql.image }}
+          imagePullPolicy: {{ .Values.db.mysql.imagePullPolicy }}
+          env:
+            {{- range $key, $value := .Values.db.mysql.environment }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          ports:
+            - name: mysql
+              containerPort: {{ .Values.db.mysql.listenPort }}
+              hostPort: {{ .Values.db.mysql.listenPort }}
+          volumeMounts:
+            - name: {{ .Release.Name }}-mysql-persistent-storage
+              mountPath: /var/lib/mysql
+            - name: {{ .Release.Name }}-mysql-config
+              mountPath: /etc/mysql/my.cnf
+              subPath: my.cnf
+      volumes:
+        - name: {{ .Release.Name }}-mysql-config
+          configMap:
+            name: {{ .Release.Name }}-mysql-config-cm
+{{- if eq $storageClass "" }}
+        - name: {{ .Release.Name }}-mysql-persistent-storage
+          emptyDir:
+{{- if $ephemeralMedium }}
+            medium: {{ $ephemeralMedium }}
+{{- end }}
+{{- end }}
+{{- if ne $storageClass "" }}
+  volumeClaimTemplates:
+    - metadata:
+        name: {{ .Release.Name }}-mysql-persistent-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+{{- if $storageClass }}
+        storageClassName: {{ $storageClass | quote }}
+{{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.db.mysql.volumeSize }}
+{{- end }}
+{{- end }}

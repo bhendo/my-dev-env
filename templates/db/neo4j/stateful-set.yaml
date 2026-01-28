@@ -1,0 +1,58 @@
+{{- if .Values.db.neo4j.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-neo4j-stateful-set
+{{- $storageClass := default "" .Values.db.neo4j.storage_class }}
+{{- $ephemeralMedium := default "Memory" .Values.db.neo4j.ephemeral_medium }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-neo4j-db
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-neo4j-db
+    spec:
+      containers:
+        - name: neo4j
+          image: {{ .Values.db.neo4j.image }}
+          imagePullPolicy: {{ .Values.db.neo4j.imagePullPolicy }}
+          env:
+            {{- range $key, $value := .Values.db.neo4j.environment }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          ports:
+            - name: bolt
+              containerPort: {{ .Values.db.neo4j.listenPort }}
+              hostPort: {{ .Values.db.neo4j.listenPort }}
+            - name: http
+              containerPort: {{ .Values.db.neo4j.httpPort }}
+              hostPort: {{ .Values.db.neo4j.httpPort }}
+          volumeMounts:
+            - name: {{ .Release.Name }}-neo4j-persistent-storage
+              mountPath: /data
+{{- if eq $storageClass "" }}
+      volumes:
+        - name: {{ .Release.Name }}-neo4j-persistent-storage
+          emptyDir:
+{{- if $ephemeralMedium }}
+            medium: {{ $ephemeralMedium }}
+{{- end }}
+{{- end }}
+{{- if ne $storageClass "" }}
+  volumeClaimTemplates:
+    - metadata:
+        name: {{ .Release.Name }}-neo4j-persistent-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+{{- if $storageClass }}
+        storageClassName: {{ $storageClass | quote }}
+{{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.db.neo4j.volumeSize }}
+{{- end }}
+{{- end }}

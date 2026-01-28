@@ -1,0 +1,18 @@
+{{- if .Values.db.neo4j.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-neo4j-db-service
+spec:
+  selector:
+    app: {{ .Release.Name }}-neo4j-db
+  ports:
+    - name: bolt
+      port: {{ .Values.db.neo4j.listenPort }}
+      targetPort: {{ .Values.db.neo4j.listenPort }}
+    - name: http
+      port: {{ .Values.db.neo4j.httpPort }}
+      targetPort: {{ .Values.db.neo4j.httpPort }}
+  externalTrafficPolicy: Local
+  type: LoadBalancer
+{{- end }}

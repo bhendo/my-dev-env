@@ -1,0 +1,55 @@
+{{- if .Values.db.postgresql.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-postgresql-stateful-set
+{{- $storageClass := default "" .Values.db.postgresql.storage_class }}
+{{- $ephemeralMedium := default "Memory" .Values.db.postgresql.ephemeral_medium }}
+spec:
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-postgresql-db
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-postgresql-db
+    spec:
+      containers:
+        - name: postgresql
+          image: {{ .Values.db.postgresql.image }}
+          imagePullPolicy: {{ .Values.db.postgresql.imagePullPolicy }}
+          env:
+            {{- range $key, $value := .Values.db.postgresql.environment }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          ports:
+            - name: postgresql
+              containerPort: {{ .Values.db.postgresql.listenPort }}
+              hostPort: {{ .Values.db.postgresql.listenPort }}
+          volumeMounts:
+            - name: {{ .Release.Name }}-postgresql-persistent-storage
+              mountPath: /var/lib/postgresql/data
+{{- if eq $storageClass "" }}
+      volumes:
+        - name: {{ .Release.Name }}-postgresql-persistent-storage
+          emptyDir:
+{{- if $ephemeralMedium }}
+            medium: {{ $ephemeralMedium }}
+{{- end }}
+{{- end }}
+{{- if ne $storageClass "" }}
+  volumeClaimTemplates:
+    - metadata:
+        name: {{ .Release.Name }}-postgresql-persistent-storage
+      spec:
+        accessModes:
+          - ReadWriteOnce
+{{- if $storageClass }}
+        storageClassName: {{ $storageClass | quote }}
+{{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.db.postgresql.volumeSize }}
+{{- end }}
+{{- end }}

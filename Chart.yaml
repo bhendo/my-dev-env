@@ -1,0 +1,6 @@
+apiVersion: v2
+name: my-dev-env
+description: A Helm chart for deploying development environment to Kubernetes on Docker Desktop
+type: application
+version: 0.3.0
+appVersion: "mysql:8.0+redis:latest+postgresql:15"
